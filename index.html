@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Ledger — Monthly Costs</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F2D28">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #E9EDE7;
+    --bg-deep: #DDE3D9;
+    --card: #F8F9F6;
+    --ink: #1F2D28;
+    --ink-soft: #5C6D65;
+    --ink-faint: #8A988F;
+    --line: #C7D0C3;
+    --gold: #A9822C;
+    --gold-soft: #F1E7CE;
+    --positive: #2B6E4E;
+    --positive-soft: #E1EEE4;
+    --negative: #A9432B;
+    --negative-soft: #F5E4DE;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(31,45,40,0.06), 0 8px 24px -12px rgba(31,45,40,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 100% 0%, rgba(169,130,44,0.06), transparent 55%);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    padding: 18px 14px 60px;
+  }
+  .wrap{ max-width: 460px; margin: 0 auto; }
+
+  .app-title{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .app-title h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin:0;
+  }
+  .app-title .glyph{ color: var(--gold); }
+  .settings-btn{
+    background:none; border:none; color: var(--ink-soft); font-size:13px;
+    font-family:'Inter',sans-serif; cursor:pointer; padding:6px 4px;
+    text-decoration: underline; text-underline-offset:3px;
+  }
+
+  /* ---- Passbook card ---- */
+  .passbook{
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px 22px 18px;
+    position: relative;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+  }
+  .passbook::before{
+    content:"";
+    position:absolute; top:0; left:22px; right:22px; height:0;
+    border-top: 1px dashed var(--line);
+    top: 54px;
+  }
+  .month-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 6px;
+  }
+  .month-nav{ display:flex; align-items:center; gap:8px; }
+  .month-nav button{
+    background:none; border:1px solid var(--line); border-radius: 8px;
+    color: var(--ink-soft); width:26px; height:26px; cursor:pointer;
+    font-size:14px; line-height:1; display:flex; align-items:center; justify-content:center;
+  }
+  .month-nav button:disabled{ opacity:0.3; cursor:default; }
+  .month-name{
+    font-family:'Fraunces', serif; font-weight:500; font-size:19px; flex:1;
+  }
+
+  .balance-row{ margin-top: 26px; }
+  .balance-label{ font-size:12.5px; color: var(--ink-soft); margin-bottom:2px; }
+  .balance-amount{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size: 40px;
+    letter-spacing:-0.01em;
+    line-height:1.1;
+  }
+  .balance-amount.pos{ color: var(--positive); }
+  .balance-amount.neg{ color: var(--negative); }
+
+  .stub-line{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:18px; padding-top:14px; border-top:1px dashed var(--line);
+    font-size: 13.5px;
+  }
+  .stub-line .k{ color: var(--ink-soft); }
+  .stub-line .v{ font-family:'IBM Plex Mono', monospace; font-weight:500; }
+  .edit-link{
+    background:none; border:none; color:var(--gold); font-size:12.5px;
+    text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:0; margin-left:8px;
+  }
+  .budget-edit-row{ display:flex; gap:8px; margin-top:8px; }
+  .budget-edit-row input{ flex:1; }
+  .savings-stats{ display:flex; gap:10px; margin-top:16px; }
+  .stat-tile{
+    flex:1; background: var(--gold-soft); border-radius:10px; padding:10px 12px;
+  }
+  .stat-tile .stat-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color: var(--gold);
+    font-weight:600; margin-bottom:3px;
+  }
+  .stat-tile .stat-value{
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:18px; color: var(--ink);
+  }
+
+  /* ---- generic card ---- */
+  .card{
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .card h2{
+    font-family:'Fraunces', serif; font-weight:500; font-size:16px; margin:0 0 12px;
+  }
+
+  label{ display:block; font-size:12.5px; color:var(--ink-soft); margin-bottom:4px; }
+  input, select{
+    width:100%;
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    padding:9px 10px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    margin-bottom:12px;
+  }
+  input:focus, select:focus, button:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+  }
+  .field-row{ display:flex; gap:10px; }
+  .field-row > div{ flex:1; }
+
+  .btn{
+    width:100%;
+    background: var(--ink);
+    color: #F8F9F6;
+    border:none;
+    border-radius: 9px;
+    padding: 11px;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+  }
+  .btn:active{ transform: translateY(1px); }
+  .btn.ghost{
+    background:none; color: var(--ink-soft); border:1px solid var(--line); font-weight:500;
+  }
+  .btn.small{ width:auto; padding:8px 14px; font-size:13px; }
+
+  /* ---- transactions ---- */
+  .tx-list{ list-style:none; margin:0; padding:0; }
+  .tx-row{
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tx-row:last-child{ border-bottom:none; }
+  .tx-main{ flex:1; min-width:0; }
+  .tx-desc{ font-size:14.5px; font-weight:500; }
+  .tx-meta{ font-size:12px; color: var(--ink-faint); margin-top:1px; }
+  .tag{
+    display:inline-block; font-size:10.5px; font-family:'IBM Plex Mono', monospace;
+    padding:1px 6px; border-radius:5px; margin-left:6px; letter-spacing:0.02em;
+  }
+  .tag.borrow{ background: var(--gold-soft); color: var(--gold); }
+  .tag.return{ background: var(--gold-soft); color: var(--gold); }
+  .tx-amount{
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:14.5px; white-space:nowrap;
+  }
+  .tx-amount.neg{ color: var(--negative); }
+  .tx-amount.pos{ color: var(--gold); }
+  .tx-del{
+    background:none; border:none; color: var(--ink-faint); cursor:pointer;
+    font-size:16px; padding:2px 4px; line-height:1;
+  }
+  .tx-del:hover{ color: var(--negative); }
+  .empty-note{ color: var(--ink-faint); font-size:13.5px; padding: 6px 0 2px; }
+
+  details.hist{ border-top:1px solid var(--line); padding-top:6px; margin-top:6px; }
+  details.hist:first-child{ border-top:none; margin-top:0; padding-top:0; }
+  details.hist summary{
+    cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center;
+    padding:8px 0; font-size:14px;
+  }
+  details.hist summary::-webkit-details-marker{ display:none; }
+  details.hist summary .hn{ font-weight:500; }
+  details.hist summary .hb{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; }
+  .hist-body{ padding: 4px 0 12px; font-size:13.5px; color: var(--ink-soft); }
+  .hist-body .hrow{ display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dashed var(--line); }
+  .hist-body .hrow:last-child{ border-bottom:none; }
+
+  .toast{
+    position: fixed; left:50%; bottom:24px; transform:translateX(-50%);
+    background: var(--ink); color:#F8F9F6; padding:10px 16px; border-radius:10px;
+    font-size:13.5px; display:flex; gap:12px; align-items:center; box-shadow: var(--shadow);
+    z-index: 50;
+  }
+  .toast button{ background:none; border:none; color: var(--gold-soft); text-decoration:underline; cursor:pointer; font-size:13.5px; }
+
+  .loading, .onboard{
+    text-align:center; padding: 60px 20px; color: var(--ink-soft);
+  }
+  .onboard .card{ text-align:left; }
+  .onboard h1{ font-family:'Fraunces', serif; font-size:22px; margin-bottom:6px; }
+  .onboard p{ font-size:14px; color: var(--ink-soft); line-height:1.5; margin-top:0; }
+
+  .foot-note{ text-align:center; font-size:11.5px; color: var(--ink-faint); margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="loading">Opening the ledger…</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var CUR = "€";
+  var app = document.getElementById('app');
+  var state = { config: null, monthsIndex: [], currentKey: null, viewKey: null, months: {}, toastTimer: null };
+
+  // ---------- storage helpers ----------
+  // Uses plain localStorage so the app works as a standalone file, a hosted
+  // page, and inside a packaged APK — not just inside Claude's own artifact
+  // environment (which is the only place window.storage exists).
+  var LS_PREFIX = 'ledger:';
+  async function storeGet(key){
+    try{
+      var v = window.localStorage.getItem(LS_PREFIX + key);
+      return v === null ? null : v;
+    }catch(e){ console.error('storage get failed', key, e); return null; }
+  }
+  async function storeSet(key, value){
+    try{ window.localStorage.setItem(LS_PREFIX + key, value); }
+    catch(e){ console.error('storage set failed', key, e); }
+  }
+
+  // ---------- date / money helpers ----------
+  function pad(n){ return n < 10 ? '0'+n : ''+n; }
+  function keyOfDate(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function startDateOfKey(key){
+    var p = key.split('-'); return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+  }
+  // The period containing `date`, given the day-of-month a period starts on (1-28).
+  function periodKeyFor(date, cycleStartDay){
+    var day = date.getDate(), y = date.getFullYear(), m = date.getMonth();
+    if(day < cycleStartDay){ m -= 1; if(m < 0){ m = 11; y -= 1; } }
+    return keyOfDate(new Date(y, m, cycleStartDay));
+  }
+  function nextPeriodKey(key, cycleStartDay){
+    var s = startDateOfKey(key);
+    return keyOfDate(new Date(s.getFullYear(), s.getMonth()+1, cycleStartDay));
+  }
+  function periodLabel(key, cycleStartDay){
+    var s = startDateOfKey(key);
+    var nextStart = startDateOfKey(nextPeriodKey(key, cycleStartDay));
+    var end = new Date(nextStart.getTime() - 24*3600*1000);
+    var names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var sameYear = s.getFullYear() === end.getFullYear();
+    var startStr = s.getDate() + ' ' + names[s.getMonth()] + (sameYear ? '' : ' ' + s.getFullYear());
+    var endStr = end.getDate() + ' ' + names[end.getMonth()] + ' ' + end.getFullYear();
+    return startStr + ' – ' + endStr;
+  }
+  function todayStr(){ var d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function money(n){
+    var sign = n < 0 ? '−' : '';
+    return sign + CUR + Math.abs(n).toFixed(2);
+  }
+  function fmtSigned(n){ return (n<0?'−':'+') + CUR + Math.abs(n).toFixed(2); }
+
+  // ---------- month math ----------
+  function sums(month){
+    // Walk transactions in date order so we can tell exactly when spending
+    // outran the period's budget — that gap counts as an automatic "borrow",
+    // on top of any transactions explicitly logged as Borrow from savings.
+    var list = (month.expenses||[]).slice().sort(function(a,b){
+      return (a.date||'').localeCompare(b.date||'') || a.id.localeCompare(b.id);
+    });
+    var running = month.startBalance + month.budget;
+    var exp = 0, explicitBorrow = 0, impliedBorrow = 0, ret = 0;
+    list.forEach(function(t){
+      if(t.type === 'expense'){
+        exp += t.amount;
+        if(running < 0){
+          impliedBorrow += t.amount; // budget already exhausted — all of this came from savings
+        } else if(t.amount > running){
+          impliedBorrow += (t.amount - running); // only the portion beyond what was left
+        }
+        running -= t.amount;
+      } else if(t.type === 'borrow'){
+        explicitBorrow += t.amount;
+        running += t.amount;
+      } else if(t.type === 'return'){
+        ret += t.amount;
+        running -= t.amount;
+      }
+    });
+    return { exp: exp, borrow: explicitBorrow + impliedBorrow, explicitBorrow: explicitBorrow, ret: ret };
+  }
+  function endingBalance(month){
+    var s = sums(month);
+    return month.startBalance + month.budget - s.exp + s.explicitBorrow - s.ret;
+  }
+
+  // ---------- data loading ----------
+  async function loadMonth(key){
+    if(state.months[key]) return state.months[key];
+    var raw = await storeGet('month:'+key);
+    if(raw){
+      var m = JSON.parse(raw);
+      state.months[key] = m;
+      return m;
+    }
+    return null;
+  }
+  async function saveMonth(key, month){
+    state.months[key] = month;
+    await storeSet('month:'+key, JSON.stringify(month));
+  }
+  async function saveIndex(){
+    await storeSet('months-index', JSON.stringify(state.monthsIndex));
+  }
+  async function saveConfig(){
+    await storeSet('config', JSON.stringify(state.config));
+  }
+
+  async function ensureChainUpTo(targetKey){
+    // creates any missing months between the last known month and targetKey (inclusive)
+    if(state.monthsIndex.length === 0){
+      var fresh = { budget: state.config.defaultBudget, startBalance: 0, expenses: [] };
+      await saveMonth(targetKey, fresh);
+      state.monthsIndex.push(targetKey);
+      await saveIndex();
+      return;
+    }
+    var last = state.monthsIndex[state.monthsIndex.length-1];
+    if(last === targetKey) return;
+    var cursor = last;
+    while(cursor !== targetKey){
+      var prevMonth = await loadMonth(cursor);
+      var nk = nextPeriodKey(cursor, state.config.cycleStartDay);
+      var startBal = prevMonth ? endingBalance(prevMonth) : 0;
+      var nm = { budget: state.config.defaultBudget, startBalance: startBal, expenses: [] };
+      await saveMonth(nk, nm);
+      state.monthsIndex.push(nk);
+      cursor = nk;
+    }
+    await saveIndex();
+  }
+
+  async function init(){
+    var cfgRaw = await storeGet('config');
+    if(!cfgRaw){
+      renderOnboarding();
+      return;
+    }
+    state.config = JSON.parse(cfgRaw);
+    if(!state.config.cycleStartDay){ state.config.cycleStartDay = 1; await saveConfig(); }
+    var idxRaw = await storeGet('months-index');
+    state.monthsIndex = idxRaw ? JSON.parse(idxRaw) : [];
+    var curKey = periodKeyFor(new Date(), state.config.cycleStartDay);
+    await ensureChainUpTo(curKey);
+    state.currentKey = curKey;
+    state.viewKey = curKey;
+    await loadMonth(curKey);
+    render();
+  }
+
+  // ---------- onboarding ----------
+  function renderOnboarding(){
+    app.innerHTML =
+      '<div class="app-title"><h1><span class="glyph">§</span> Ledger</h1></div>' +
+      '<div class="onboard">' +
+        '<div class="card">' +
+          '<h1>Set up your budget period</h1>' +
+          '<p>This is the amount you set aside each period for non‑periodic costs — the average of things like clothes, holidays, and insurance, once your fixed monthly costs are already covered. You can change it later.</p>' +
+          '<label for="ob-budget">Budget per period (' + CUR + ')</label>' +
+          '<input id="ob-budget" type="number" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 300">' +
+          '<label for="ob-cycle">Day of the month a period starts on</label>' +
+          '<input id="ob-cycle" type="number" inputmode="numeric" min="1" max="28" value="1" placeholder="e.g. 15">' +
+          '<p style="font-size:12px;color:var(--ink-faint);margin:-8px 0 8px;">Use 1 for plain calendar months, or e.g. 15 for a 15th‑to‑15th cycle (say, tied to payday).</p>' +
+          '<button class="btn" id="ob-save">Start the ledger</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('ob-save').addEventListener('click', async function(){
+      var v = parseFloat(document.getElementById('ob-budget').value);
+      var c = parseInt(document.getElementById('ob-cycle').value, 10);
+      if(isNaN(v) || v < 0){ document.getElementById('ob-budget').focus(); return; }
+      if(isNaN(c) || c < 1 || c > 28){ document.getElementById('ob-cycle').focus(); return; }
+      state.config = { defaultBudget: v, cycleStartDay: c };
+      await saveConfig();
+      await init();
+    });
+  }
+
+  // ---------- toast ----------
+  function showToast(text, undoFn){
+    var old = document.querySelector('.toast');
+    if(old) old.remove();
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = '<span>'+text+'</span>' + (undoFn ? '<button id="toast-undo">Undo</button>' : '');
+    document.body.appendChild(t);
+    if(undoFn){
+      document.getElementById('toast-undo').addEventListener('click', function(){
+        t.remove(); clearTimeout(state.toastTimer); undoFn();
+      });
+    }
+    state.toastTimer = setTimeout(function(){ t.remove(); }, 5000);
+  }
+
+  // ---------- render ----------
+  function render(){
+    var isCurrent = state.viewKey === state.currentKey;
+    var month = state.months[state.viewKey];
+    if(!month){ app.innerHTML = '<div class="loading">Loading month…</div>'; loadMonth(state.viewKey).then(render); return; }
+
+    var s = sums(month);
+    var bal = endingBalance(month);
+    var balClass = bal < 0 ? 'neg' : 'pos';
+    var idx = state.monthsIndex.indexOf(state.viewKey);
+    var hasPrev = idx > 0;
+    var hasNext = idx < state.monthsIndex.length - 1;
+
+    var html = '';
+    html += '<div class="app-title"><h1><span class="glyph">§</span> Ledger</h1>' +
+            '<button class="settings-btn" id="open-settings">Settings</button></div>';
+
+    // passbook card
+    html += '<div class="passbook">';
+    html += '<div class="month-label">' + (isCurrent ? 'Current period' : 'Past period · read only') + '</div>';
+    html += '<div class="month-nav">' +
+              '<button id="nav-prev" '+(hasPrev?'':'disabled')+' aria-label="Previous period">‹</button>' +
+              '<div class="month-name">' + periodLabel(state.viewKey, state.config.cycleStartDay) + '</div>' +
+              '<button id="nav-next" '+(hasNext?'':'disabled')+' aria-label="Next period">›</button>' +
+            '</div>';
+    html += '<div class="balance-row">' +
+              '<div class="balance-label">Left to spend this period</div>' +
+              '<div class="balance-amount ' + balClass + '">' + money(bal) + '</div>' +
+            '</div>';
+    html += '<div class="stub-line"><span class="k">Carried over from last period</span><span class="v">' + fmtSigned(month.startBalance) + '</span></div>';
+    html += '<div class="stub-line"><span class="k">Budget this period</span><span class="v">' + money(month.budget) +
+            (isCurrent ? '<button class="edit-link" id="edit-budget-btn">edit</button>' : '') + '</span></div>';
+    html += '<div id="budget-edit-area"></div>';
+    html += '<div class="savings-stats">' +
+              '<div class="stat-tile"><div class="stat-label">Borrowed from savings</div><div class="stat-value">' + money(s.borrow) + '</div></div>' +
+              '<div class="stat-tile"><div class="stat-label">Returned to savings</div><div class="stat-value">' + money(s.ret) + '</div></div>' +
+            '</div>';
+    html += '</div>'; // passbook
+
+    // add form (current month only)
+    if(isCurrent){
+      html += '<div class="card">' +
+        '<h2>Log a cost</h2>' +
+        '<label for="tx-desc">Description</label>' +
+        '<input id="tx-desc" type="text" placeholder="e.g. New shoes, car insurance…" maxlength="80">' +
+        '<div class="field-row">' +
+          '<div><label for="tx-amount">Amount ('+CUR+')</label><input id="tx-amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></div>' +
+          '<div><label for="tx-date">Date</label><input id="tx-date" type="date" value="'+todayStr()+'"></div>' +
+        '</div>' +
+        '<label for="tx-type">Category</label>' +
+        '<select id="tx-type">' +
+          '<option value="expense">Regular cost</option>' +
+          '<option value="borrow">Borrow from savings</option>' +
+          '<option value="return">Return to savings</option>' +
+        '</select>' +
+        '<div id="tx-preview" class="empty-note" style="margin:-6px 0 12px;"></div>' +
+        '<button class="btn" id="tx-save">Add</button>' +
+      '</div>';
+    }
+
+    // transactions list
+    var txs = (month.expenses||[]).slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||'') || b.id.localeCompare(a.id); });
+    html += '<div class="card">' +
+      '<h2>' + (isCurrent ? 'This period' : 'Transactions') + '</h2>';
+    if(txs.length === 0){
+      html += '<div class="empty-note">Nothing logged yet.</div>';
+    } else {
+      html += '<ul class="tx-list">';
+      txs.forEach(function(t){
+        var isOut = t.type === 'expense' || t.type === 'return';
+        var amtClass = isOut ? 'neg' : 'pos';
+        var amtSign = isOut ? '−' : '+';
+        var tag = t.type === 'borrow' ? '<span class="tag borrow">borrowed</span>' : (t.type === 'return' ? '<span class="tag return">returned</span>' : '');
+        html += '<li class="tx-row">' +
+          '<div class="tx-main"><div class="tx-desc">' + escapeHtml(t.desc) + tag + '</div>' +
+          '<div class="tx-meta">' + t.date + '</div></div>' +
+          '<div class="tx-amount ' + amtClass + '">' + amtSign + CUR + t.amount.toFixed(2) + '</div>' +
+          (isCurrent ? '<button class="tx-del" data-id="'+t.id+'" aria-label="Delete">✕</button>' : '') +
+        '</li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+
+    // history
+    if(state.monthsIndex.length > 1){
+      html += '<div class="card"><h2>Past periods</h2>';
+      state.monthsIndex.slice().reverse().forEach(function(k){
+        if(k === state.currentKey) return;
+        html += '<details class="hist" data-key="'+k+'"><summary><span class="hn">' + periodLabel(k, state.config.cycleStartDay) + '</span><span class="hb" id="hb-'+k+'"></span></summary>' +
+                '<div class="hist-body" id="hbody-'+k+'">Loading…</div></details>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="foot-note">30/70 kept elsewhere · this ledger tracks the 70% set aside for non‑periodic costs.</div>';
+
+    app.innerHTML = html;
+    wireEvents(month);
+    wireHistory();
+  }
+
+  function escapeHtml(s){
+    return String(s||'').replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function wireEvents(month){
+    var prevBtn = document.getElementById('nav-prev');
+    var nextBtn = document.getElementById('nav-next');
+    if(prevBtn) prevBtn.addEventListener('click', function(){
+      var idx = state.monthsIndex.indexOf(state.viewKey);
+      if(idx>0){ state.viewKey = state.monthsIndex[idx-1]; loadMonth(state.viewKey).then(render); }
+    });
+    if(nextBtn) nextBtn.addEventListener('click', function(){
+      var idx = state.monthsIndex.indexOf(state.viewKey);
+      if(idx < state.monthsIndex.length-1){ state.viewKey = state.monthsIndex[idx+1]; loadMonth(state.viewKey).then(render); }
+    });
+
+    var editBtn = document.getElementById('edit-budget-btn');
+    if(editBtn) editBtn.addEventListener('click', function(){
+      var area = document.getElementById('budget-edit-area');
+      area.innerHTML = '<div class="budget-edit-row">' +
+        '<input id="budget-new" type="number" inputmode="decimal" min="0" step="0.01" value="'+month.budget.toFixed(2)+'">' +
+        '<button class="btn small" id="budget-save">Save</button></div>';
+      document.getElementById('budget-save').addEventListener('click', async function(){
+        var v = parseFloat(document.getElementById('budget-new').value);
+        if(isNaN(v) || v < 0) return;
+        month.budget = v;
+        await saveMonth(state.viewKey, month);
+        render();
+      });
+    });
+
+    var previewEl = document.getElementById('tx-preview');
+    function updatePreview(){
+      if(!previewEl) return;
+      var amount = parseFloat(document.getElementById('tx-amount').value);
+      var type = document.getElementById('tx-type').value;
+      if(isNaN(amount) || amount <= 0 || type !== 'expense'){ previewEl.textContent = ''; return; }
+      var currentBal = endingBalance(month);
+      var after = currentBal - amount;
+      if(after < 0 && currentBal >= 0){
+        previewEl.innerHTML = 'Only ' + money(currentBal) + ' left — this dips ' + money(Math.abs(after)).replace('−','') + ' into savings automatically.';
+        previewEl.style.color = 'var(--negative)';
+      } else if(currentBal < 0){
+        previewEl.innerHTML = 'Already ' + money(Math.abs(currentBal)).replace('−','') + ' into savings — this adds to that.';
+        previewEl.style.color = 'var(--negative)';
+      } else {
+        previewEl.textContent = '';
+      }
+    }
+    var amtInput = document.getElementById('tx-amount');
+    var typeSelect = document.getElementById('tx-type');
+    if(amtInput) amtInput.addEventListener('input', updatePreview);
+    if(typeSelect) typeSelect.addEventListener('change', updatePreview);
+
+    var saveBtn = document.getElementById('tx-save');
+    if(saveBtn) saveBtn.addEventListener('click', async function(){
+      var desc = document.getElementById('tx-desc').value.trim();
+      var amount = parseFloat(document.getElementById('tx-amount').value);
+      var date = document.getElementById('tx-date').value || todayStr();
+      var type = document.getElementById('tx-type').value;
+      if(!desc){ document.getElementById('tx-desc').focus(); return; }
+      if(isNaN(amount) || amount <= 0){ document.getElementById('tx-amount').focus(); return; }
+      var tx = { id: 't'+Date.now()+Math.random().toString(36).slice(2,7), desc: desc, amount: amount, date: date, type: type };
+      month.expenses = month.expenses || [];
+      month.expenses.push(tx);
+      await saveMonth(state.viewKey, month);
+      render();
+    });
+
+    document.querySelectorAll('.tx-del').forEach(function(btn){
+      btn.addEventListener('click', async function(){
+        var id = btn.getAttribute('data-id');
+        var list = month.expenses || [];
+        var i = list.findIndex(function(t){ return t.id === id; });
+        if(i === -1) return;
+        var removed = list[i];
+        list.splice(i,1);
+        await saveMonth(state.viewKey, month);
+        render();
+        showToast('Deleted "' + escapeHtml(removed.desc) + '"', async function(){
+          month.expenses.push(removed);
+          await saveMonth(state.viewKey, month);
+          render();
+        });
+      });
+    });
+
+    var settingsBtn = document.getElementById('open-settings');
+    if(settingsBtn) settingsBtn.addEventListener('click', renderSettings);
+  }
+
+  function wireHistory(){
+    document.querySelectorAll('details.hist').forEach(function(det){
+      det.addEventListener('toggle', async function(){
+        var k = det.getAttribute('data-key');
+        var m = await loadMonth(k);
+        if(!m) return;
+        var bal = endingBalance(m);
+        document.getElementById('hb-'+k).textContent = money(bal);
+        document.getElementById('hb-'+k).className = 'hb';
+        document.getElementById('hb-'+k).style.color = bal < 0 ? 'var(--negative)' : 'var(--positive)';
+        var body = document.getElementById('hbody-'+k);
+        var s = sums(m);
+        var rows = '<div class="hrow"><span>Carried over</span><span>' + fmtSigned(m.startBalance) + '</span></div>' +
+                   '<div class="hrow"><span>Budget</span><span>' + money(m.budget) + '</span></div>';
+        if(s.borrow>0) rows += '<div class="hrow"><span>Borrowed from savings</span><span>+' + money(s.borrow) + '</span></div>';
+        if(s.ret>0) rows += '<div class="hrow"><span>Returned to savings</span><span>−' + money(s.ret) + '</span></div>';
+        var txs = (m.expenses||[]).filter(function(t){return t.type==='expense';}).sort(function(a,b){return (a.date||'').localeCompare(b.date||'');});
+        if(txs.length){
+          rows += '<div class="hrow" style="border-bottom:none;padding-top:10px;"><span style="font-weight:600;color:var(--ink)">Costs</span><span></span></div>';
+          txs.forEach(function(t){
+            rows += '<div class="hrow"><span>' + escapeHtml(t.desc) + ' · ' + t.date + '</span><span>−' + money(t.amount).replace('−','') + '</span></div>';
+          });
+        }
+        body.innerHTML = rows;
+      }, { once: true });
+    });
+  }
+
+  // ---------- settings ----------
+  function renderSettings(){
+    var wrap = document.createElement('div');
+    wrap.className = 'card';
+    wrap.style.marginTop = '4px';
+    wrap.innerHTML = '<h2>Settings</h2>' +
+      '<label for="def-budget">Default budget per period (' + CUR + ')</label>' +
+      '<p style="font-size:12px;color:var(--ink-faint);margin:-8px 0 8px;">Used automatically when a new period starts. Doesn\'t change periods already created.</p>' +
+      '<input id="def-budget" type="number" inputmode="decimal" min="0" step="0.01" value="'+state.config.defaultBudget.toFixed(2)+'">' +
+      '<label for="def-cycle">Day of the month a period starts on</label>' +
+      '<p style="font-size:12px;color:var(--ink-faint);margin:-8px 0 8px;">Only affects periods created after this change.</p>' +
+      '<input id="def-cycle" type="number" inputmode="numeric" min="1" max="28" value="'+state.config.cycleStartDay+'">' +
+      '<button class="btn" id="def-save">Save</button>' +
+      '<button class="btn ghost" id="def-close" style="margin-top:8px;">Close</button>';
+    app.insertBefore(wrap, app.children[1]);
+    document.getElementById('def-save').addEventListener('click', async function(){
+      var v = parseFloat(document.getElementById('def-budget').value);
+      var c = parseInt(document.getElementById('def-cycle').value, 10);
+      if(isNaN(v) || v < 0) return;
+      if(isNaN(c) || c < 1 || c > 28) return;
+      state.config.defaultBudget = v;
+      state.config.cycleStartDay = c;
+      await saveConfig();
+      wrap.remove();
+    });
+    document.getElementById('def-close').addEventListener('click', function(){ wrap.remove(); });
+  }
+
+  init();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){ /* fine to skip if it fails */ });
+    });
+  }
+})();
+</script>
+</body>
+</html>
